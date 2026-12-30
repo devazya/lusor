@@ -68,6 +68,23 @@ describe("ShownNumbers", () => {
     expect(numbers.has(1000000)).toBe(false);
   });
 
+  test.each([
+    ["₹2.5 lakh", 250000], ["₹12.5 Lakh", 1250000], ["₹5.99 Lakh onwards", 599000], ["Rs. 85.5 Lac", 8550000], ["3 lakhs", 300000],
+    ["₹1.2 Cr", 12000000], ["₹0.14Cr", 1400000], ["3 crore", 30000000], ["₹1,00,000 crore", 1000000000000],
+    ["₹1 crore 20 lakh", 12000000], ["₹85 L", 8500000], ["Rs 7.5L", 750000], ["-₹2 lakh", -200000], ["₹2.5 lakh", 2.5],
+    ["2 lakh 3 lakh", 200000], ["2 lakh 3 lakh", 300000], ["₹5.99 - 9.99 Lakh", 999000],
+  ])("%s shows %d in Indian units", (text, value) => {
+    expect(shows(text, value)).toBe(true);
+  });
+
+  test.each([
+    ["₹2.5 lakh", 25000], ["₹2.5 lakh", 2500000], ["₹1.2 Cr", 1200000], ["2 lakh 3 lakh", 500000], ["20 lakh 1 crore", 12000000],
+    ["1 crore\n20 lakh", 12000000], ["5 L bottle", 500000], ["2 hours 5 L", 500000], ["₹20 Lunch", 2000000], ["3 Creams", 30000000],
+    ["₹1 crore 20 lakh", 10000000],
+  ])("%s does not show %d in Indian units", (text, value) => {
+    expect(shows(text, value)).toBe(false);
+  });
+
   test("rejects non-finite numbers and overflowing digit strings", () => {
     const huge = "9".repeat(310);
     expect(shows("$1,299", Number.NaN)).toBe(false);
@@ -78,5 +95,6 @@ describe("ShownNumbers", () => {
     expect(shows(`-${huge}`, Number.NEGATIVE_INFINITY)).toBe(false);
     expect(shows(`-${huge}`, Number.POSITIVE_INFINITY)).toBe(false);
     expect(new ShownNumbers(`-${"9".repeat(305)}억`)).toEqual(new ShownNumbers(`-${"9".repeat(305)}`));
+    expect(shows(`${"9".repeat(305)} crore`, Number.POSITIVE_INFINITY)).toBe(false);
   });
 });

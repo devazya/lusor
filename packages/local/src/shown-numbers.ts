@@ -26,6 +26,14 @@ const HAN = new RegExp(
   `(?<![\\d.])${COUNT}(?:${HAN_YI}(?:${GAP}${COUNT}${HAN_WAN})?|${HAN_WAN})(?:${GAP}${COUNT}千(?![万萬亿億米克瓦]))?`, "g",
 );
 
+// "₹1.2 Cr", "5.99 lakh", "1 crore 20 lakh". A bare L also means litres, so it only counts after a rupee sign.
+const INDIAN_COUNT = `(?:\\d{1,3}(?:,\\d{2,3})*,\\d{3}|\\d+)(?:\\.\\d+)?`;
+const CRORE = "(?:crores?|cr)(?![a-z])";
+const LAKH = "(?:lakhs?|lacs?)(?![a-z])";
+const INDIAN = new RegExp(
+  `(?<![\\d.,])(?:(${INDIAN_COUNT})${GAP}${CRORE}(?:${GAP}(${INDIAN_COUNT})${GAP}${LAKH})?|(${INDIAN_COUNT})${GAP}${LAKH}|(?<=(?:₹|(?<![a-z])rs\\.?)${GAP})(${INDIAN_COUNT})${GAP}l(?![a-z]))`, "gi",
+);
+
 /** The values a written number can stand for. "1.299" is 1.299 or 1299, since the page does not say which way it writes numbers. */
 function readings(token: string): number[] {
   const out: number[] = [];
@@ -78,6 +86,14 @@ export class ShownNumbers {
         this.values.add(value);
         if (NEGATIVE.test(text.slice(Math.max(0, match.index - 6), match.index))) this.values.add(-value);
       }
+    }
+    for (const match of text.matchAll(INDIAN)) {
+      const [, crore, croreLakh, lakh, rupeeLakh] = match;
+      const scaled = (count: string | undefined, zeros: number) => (count ? Number(`${count.replace(/,/g, "")}e${zeros}`) : 0);
+      const value = scaled(crore, 7) + scaled(croreLakh, 5) + scaled(lakh ?? rupeeLakh, 5);
+      if (!Number.isFinite(value)) continue;
+      this.values.add(value);
+      if (NEGATIVE.test(text.slice(Math.max(0, match.index - 6), match.index))) this.values.add(-value);
     }
     for (const [run] of text.matchAll(DIALLED)) this.dialled.add(run.replace(/\D/g, ""));
   }
