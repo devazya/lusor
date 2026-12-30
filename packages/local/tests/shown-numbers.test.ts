@@ -73,6 +73,7 @@ describe("ShownNumbers", () => {
     ["₹1.2 Cr", 12000000], ["₹0.14Cr", 1400000], ["3 crore", 30000000], ["₹1,00,000 crore", 1000000000000],
     ["₹1 crore 20 lakh", 12000000], ["₹85 L", 8500000], ["Rs 7.5L", 750000], ["-₹2 lakh", -200000], ["₹2.5 lakh", 2.5],
     ["2 lakh 3 lakh", 200000], ["2 lakh 3 lakh", 300000], ["₹5.99 - 9.99 Lakh", 999000],
+    ["₹1 Cr 20 L", 12000000], ["₹1Cr 20L", 12000000], ["1 crore 200 lakh", 30000000], ["₹1 crore 2 crore", 20000000],
   ])("%s shows %d in Indian units", (text, value) => {
     expect(shows(text, value)).toBe(true);
   });
@@ -80,7 +81,10 @@ describe("ShownNumbers", () => {
   test.each([
     ["₹2.5 lakh", 25000], ["₹2.5 lakh", 2500000], ["₹1.2 Cr", 1200000], ["2 lakh 3 lakh", 500000], ["20 lakh 1 crore", 12000000],
     ["1 crore\n20 lakh", 12000000], ["5 L bottle", 500000], ["2 hours 5 L", 500000], ["₹20 Lunch", 2000000], ["3 Creams", 30000000],
-    ["₹1 crore 20 lakh", 10000000],
+    ["₹1 crore 20 lakh", 10000000], ["₹1 Cr 20 L", 10000000], ["₹1 Cr 20 L", 2000000],
+    ["2 lakh 50 thousand", 200000], ["1 crore 20 lakh 50 thousand", 12000000], ["1 crore 20 lakh 50 thousand", 10000000], ["₹2 L 50 K", 200000],
+    ["1\u202f000 lakh", 0], ["1\u00a0000 lakh", 0], ["1\u202f000 crore", 0], ["1'000 lakh", 0], ["5\u202f200 lakh", 20000000],
+    ["1 crore 1\u202f000 lakh", 10000000],
   ])("%s does not show %d in Indian units", (text, value) => {
     expect(shows(text, value)).toBe(false);
   });

@@ -26,12 +26,21 @@ const HAN = new RegExp(
   `(?<![\\d.])${COUNT}(?:${HAN_YI}(?:${GAP}${COUNT}${HAN_WAN})?|${HAN_WAN})(?:${GAP}${COUNT}千(?![万萬亿億米克瓦]))?`, "g",
 );
 
-// "₹1.2 Cr", "5.99 lakh", "1 crore 20 lakh". A bare L also means litres, so it only counts after a rupee sign.
+// "₹1.2 Cr", "5.99 lakh", "1 crore 20 lakh". A bare L also means litres, so it only counts after a rupee sign or a crore part.
 const INDIAN_COUNT = `(?:\\d{1,3}(?:,\\d{2,3})*,\\d{3}|\\d+)(?:\\.\\d+)?`;
 const CRORE = "(?:crores?|cr)(?![a-z])";
 const LAKH = "(?:lakhs?|lacs?)(?![a-z])";
+const BARE_L = "l(?![a-z])";
+const THOUSAND = "(?:thousand|k)(?![a-z])";
+// Do not start inside a longer number: "000 lakh" in "1 000 lakh" is not a count of its own.
+const INDIAN_START = `(?<![\\d.,'\\u2019])(?<!\\d${SPACE}(?=\\d{3}(?!\\d)))`;
+// Do not stop early: in "2 lakh 50 thousand", 200000 is only part of the amount.
+const noSmallerPart = (units: string) => `(?!${GAP}\\d[\\d.,'\\u2019 \\u00a0\\u202f]*(?:${units}))`;
+const AFTER_CRORE = noSmallerPart(`${LAKH}|${BARE_L}|${THOUSAND}`);
+const AFTER_LAKH = noSmallerPart(THOUSAND);
 const INDIAN = new RegExp(
-  `(?<![\\d.,])(?:(${INDIAN_COUNT})${GAP}${CRORE}(?:${GAP}(${INDIAN_COUNT})${GAP}${LAKH})?|(${INDIAN_COUNT})${GAP}${LAKH}|(?<=(?:₹|(?<![a-z])rs\\.?)${GAP})(${INDIAN_COUNT})${GAP}l(?![a-z]))`, "gi",
+  `${INDIAN_START}(?:(${INDIAN_COUNT})${GAP}${CRORE}(?:${GAP}(${INDIAN_COUNT})${GAP}(?:${LAKH}|${BARE_L})${AFTER_LAKH}|${AFTER_CRORE})`
+  + `|(${INDIAN_COUNT})${GAP}${LAKH}${AFTER_LAKH}|(?<=(?:₹|(?<![a-z])rs\\.?)${GAP})(${INDIAN_COUNT})${GAP}${BARE_L}${AFTER_LAKH})`, "gi",
 );
 
 /** The values a written number can stand for. "1.299" is 1.299 or 1299, since the page does not say which way it writes numbers. */

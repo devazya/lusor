@@ -14,9 +14,13 @@ describe("verifiedJson number fields", () => {
     expect(read(shown, price * 10)).toEqual({ json: { items: [{ name: "Laptop", price: null }] }, unverified: ["items[0].price"] });
   });
 
-  test.each([["₹12.5 Lakh", 1250000], ["₹1.2 Cr", 12000000], ["₹1 crore 20 lakh", 12000000]])("%s verifies the Indian amount only at the correct scale", (shown, price) => {
+  test.each([["₹12.5 Lakh", 1250000], ["₹1.2 Cr", 12000000], ["₹1 crore 20 lakh", 12000000], ["₹1 Cr 20 L", 12000000]])("%s verifies the Indian amount only at the correct scale", (shown, price) => {
     expect(read(shown, price)).toEqual({ json: { items: [{ name: "Laptop", price }] }, unverified: [] });
     expect(read(shown, price * 10)).toEqual({ json: { items: [{ name: "Laptop", price: null }] }, unverified: ["items[0].price"] });
+  });
+
+  test.each([["₹1 Cr 20 L", 10000000], ["1\u202f000 lakh", 0], ["1\u00a0000 lakh", 0]])("%s does not keep part of an Indian amount as %d", (shown, price) => {
+    expect(read(shown, price)).toEqual({ json: { items: [{ name: "Laptop", price: null }] }, unverified: ["items[0].price"] });
   });
 
   test.each([["$1,299", 1299], ["$1,299.00", 1299], ["$1,299.90", 1299.9], ["1.299,90 €", 1299.9], ["1.2만원", 12000], ["3만 5천원", 35000], ["1억 2,000만원", 120000000]])("%s keeps %d", (shown, price) => {
